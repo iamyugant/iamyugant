@@ -1,11 +1,20 @@
-"""All widgets. Each takes (cfg, data, theme) and returns one SVG document string."""
+"""All widgets. Each takes (cfg, data, theme) and returns one SVG document string.
+
+Metrics (sizes, offsets, strokes) follow the blueprint skin this project replaces: 9.5px mono
+captions, 1px strokes, 5px chamfers, 12px/48px grid. Weights are kept light on purpose: regular
+for captions and body, semibold only for headings, bold only inside solid tags.
+"""
 import math
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
 from . import data as D
-from .svg import (chip, crosshair, dashed, doc, esc, fit, frame, header, pixels, polar,
-                  shade, tag, tag_auto, text, tw, wrap)
+from .theme import SANS
+from .svg import (chamfer, corner_marks, css, dashed, doc, esc, fit, frame, header, pixels, polar,
+                  shade, tag, tag_w, text, tw, wrap)
+
+HEAD = 600   # headings (semibold)
+BODY = 400
 
 
 def _rgb(hex_color):
@@ -17,97 +26,100 @@ def _uid(name, t):
     return f"{name}-{t['name']}"
 
 
+def _days(weeks):
+    return [day["count"] for w in weeks for day in w]
+
+
 # ---------------------------------------------------------------- hero ------------------------
 
 def hero(cfg, d, t):
     W, H = 846, 300
     uid = _uid("hero", t)
     h = cfg["hero"]
-    defs, body = frame(W, H, t, uid, inner=False, grid_op=0.5)
+    defs, body = frame(W, H, t, uid, inner=True, sw=1.4)
     year = datetime.now().year
     login = d["login"]
     bio = h.get("bio") or d["bio"] or ""
 
-    # duotone avatar
-    lo, hi = _rgb(t["ink"] if t["name"] == "dark" else "#143D80"), _rgb("#E8F1FB" if t["name"] == "light" else "#9CCBFA")
+    # duotone avatar + halftone screen
     if t["name"] == "dark":
-        lo = _rgb("#0A1E38")
+        lo, hi = _rgb("#0A1E38"), _rgb("#9CCBFA")
+    else:
+        lo, hi = _rgb("#143D80"), _rgb("#E8F1FB")
     tv = lambda i: f'{lo[i]:.3f} {hi[i]:.3f}'
     defs += (f'<filter id="duo-{uid}" color-interpolation-filters="sRGB">'
              '<feColorMatrix type="matrix" values="0.33 0.33 0.33 0 0 0.33 0.33 0.33 0 0 0.33 0.33 0.33 0 0 0 0 0 1 0"/>'
              f'<feComponentTransfer><feFuncR type="table" tableValues="{tv(0)}"/>'
              f'<feFuncG type="table" tableValues="{tv(1)}"/><feFuncB type="table" tableValues="{tv(2)}"/>'
              '</feComponentTransfer></filter>'
-             f'<clipPath id="clip-{uid}"><circle cx="744" cy="138" r="44"/></clipPath>')
+             f'<clipPath id="clip-{uid}"><circle cx="706" cy="136" r="44"/></clipPath>'
+             f'<pattern id="dots-{uid}" width="3.4" height="3.4" patternUnits="userSpaceOnUse">'
+             f'<circle cx="1.7" cy="1.7" r="0.85" fill="{t["bg"]}" fill-opacity="0.5"/></pattern>')
 
     # header strip
-    body += (f'<line x1="0" y1="34" x2="{W}" y2="34" stroke="{t["border"]}" stroke-width="1.2"/>')
-    body += text(30, 22, f"DWG NO. GH-{login.upper()} \u00b7 REV {year} \u00b7 SCALE 1:1", 11.5,
-                 t["muted"], 700, mono=True, ls=1)
+    body += f'<line x1="8.5" y1="36.5" x2="{W - 8.5}" y2="36.5" stroke="{t["border"]}" stroke-opacity="0.6" stroke-width="0.9"/>'
+    body += text(30, 26, f"DWG NO. GH-{login.upper()} \u00b7 REV {year} \u00b7 SCALE 1:1", 9.5,
+                 t["muted"], 700, mono=True, ls=0.8)
     url = f"github.com/{login}"
-    body += text(W - 30, 22, url, 11.5, t["ink"], 700, "end", mono=True)
-    body += f'<rect x="{W - 30 - tw(url, 11.5, mono=True) - 14}" y="14" width="8" height="8" fill="{t["teal"]}"/>'
-    body += crosshair(14, 14, t, 4) + crosshair(14, H - 14, t, 4)
+    ux = W - 30 - tw(url, 9.5, mono=True)
+    body += f'<rect x="{ux - 12:.0f}" y="18" width="6" height="6" fill="{t["teal"]}"/>'
+    body += text(round(ux), 25, url, 9.5, t["deep"], 700, mono=True)
 
     # title block
-    body += text(30, 64, h.get("kicker", "SPECIFICATION // DEVELOPER IDENTITY"), 11.5, t["accent"], 800, mono=True, ls=1.6)
-    body += dashed(30, 440, 74, t)
+    body += text(32, 64, h.get("kicker", "SPECIFICATION // DEVELOPER IDENTITY"), 9.5, t["accent"], 700, mono=True, ls=1.2)
+    body += dashed(32, 496, 76, t)
     title = h.get("title", login.upper())
-    body += text(33, 119, title, 46, t["soft"], 900, extra='letter-spacing="-1"')
-    body += text(30, 116, title, 46, t["ink"], 900, extra='letter-spacing="-1"')
-    body += text(30, 144, fit(bio, 625, 15, bold=True), 15, t["ink2"], 600)
+    body += text(34, 122, title, 38, t["accent"], 800, extra='letter-spacing="-0.76"')
+    body += text(32, 120, title, 38, t["deep"], 800, extra='letter-spacing="-0.76"')
+    body += text(32, 146, fit(bio, 560, 12.5), 12.5, t["ink2"], 500)
 
-    # note bar (chamfered)
-    nx, ny, nh = 30, 160, 34
+    # note bar
     label = h.get("note_label", "NOTE 01:")
-    note = h.get("note", "")
-    inner_w = 540
-    note_txt = fit(note, inner_w - tw(label, 13, mono=True) - 28, 13, mono=True)
-    nw = round(18 + tw(label, 13, mono=True) + 10 + tw(note_txt, 13, mono=True) + 18)
-    c = 10
-    pts = f"{nx + c},{ny} {nx + nw},{ny} {nx + nw},{ny + nh - c} {nx + nw - c},{ny + nh} {nx},{ny + nh} {nx},{ny + c}"
-    body += f'<polygon points="{pts}" fill="{t["paper"]}" stroke="{t["border"]}" stroke-width="1.5"/>'
-    body += text(nx + 18, ny + 22, label, 13, t["accent"], 800, mono=True)
-    body += text(nx + 18 + tw(label, 13, mono=True) + 10, ny + 22, note_txt, 13, t["ink"], 500, mono=True)
+    note = fit(h.get("note", ""), 514 - 32 - tw(label, 10, mono=True) - 14, 10.5, mono=True)
+    body += (f'<polygon points="{chamfer(32, 164, 514, 34, 8)}" fill="{t["paper"]}" fill-opacity="0.82" '
+             f'stroke="{t["border"]}" stroke-width="1"/>')
+    body += text(48, 185, label, 10, t["accent"], 700, mono=True)
+    body += text(48 + tw(label, 10, mono=True) + 8, 185, note, 10.5, t["deep"], BODY, mono=True)
 
     # avatar medallion
-    cx, cy = 744, 138
-    body += text(W - 30, 58, h.get("fig", "FIG 1.0 \u00b7 ISO CORE"), 11, t["muted"], 500, "end", mono=True, ls=0.8)
-    body += (f'<line x1="{cx - 92}" y1="{cy}" x2="{cx + 92}" y2="{cy}" stroke="{t["soft"]}" stroke-width="1" opacity="0.7"/>'
-             f'<line x1="{cx}" y1="{cy - 92}" x2="{cx}" y2="{cy + 92}" stroke="{t["soft"]}" stroke-width="1" opacity="0.7"/>'
-             f'<circle cx="{cx}" cy="{cy}" r="70" fill="none" stroke="{t["soft"]}" stroke-width="1.2" stroke-dasharray="4 4"/>')
-    x1, y1 = polar(cx, cy, 63, -90)
-    x2, y2 = polar(cx, cy, 63, 12)
-    body += (f'<path d="M {x1:.1f} {y1:.1f} A 63 63 0 0 1 {x2:.1f} {y2:.1f}" fill="none" '
-             f'stroke="{t["accent"]}" stroke-width="3" stroke-linecap="round"/>'
-             f'<circle cx="{x2:.1f}" cy="{y2:.1f}" r="4.5" fill="{t["accent"]}"/>')
-    body += (f'<circle cx="{cx}" cy="{cy}" r="46" fill="{t["panel"]}"/>'
+    cx, cy = 706, 136
+    body += text(588, 62, h.get("fig", "FIG 1.0 \u00b7 ISO CORE"), 9, t["muted"], BODY, mono=True)
+    body += (f'<line x1="{cx - 78}" y1="{cy}" x2="{cx + 78}" y2="{cy}" stroke="{t["grid"]}" stroke-width="0.8"/>'
+             f'<line x1="{cx}" y1="{cy - 74}" x2="{cx}" y2="{cy + 74}" stroke="{t["grid"]}" stroke-width="0.8"/>'
+             f'<circle cx="{cx}" cy="{cy}" r="64" fill="none" stroke="{t["grid"]}" stroke-dasharray="3 3" stroke-width="1"/>')
+    x2, y2 = polar(cx, cy, 64, -32)
+    defs += css(f".orbit-{uid}{{transform-origin:{cx}px {cy}px;animation:sweep-{uid} 16s linear infinite}}"
+                f"@keyframes sweep-{uid}{{to{{transform:rotate(360deg)}}}}")
+    body += (f'<g class="orbit-{uid}"><path d="M {cx} {cy - 64} A 64 64 0 0 1 {x2:.1f} {y2:.1f}" fill="none" '
+             f'stroke="{t["accent"]}" stroke-width="2.2"/>'
+             f'<circle cx="{x2:.1f}" cy="{y2:.1f}" r="3.2" fill="{t["accent"]}"/></g>')
+    body += (f'<circle cx="{cx}" cy="{cy}" r="46" fill="{t["panel"]}" stroke="{t["border"]}" stroke-opacity="0.6" stroke-width="1"/>'
              f'<image href="{d["avatar"]}" x="{cx - 44}" y="{cy - 44}" width="88" height="88" '
              f'clip-path="url(#clip-{uid})" filter="url(#duo-{uid})" preserveAspectRatio="xMidYMid slice"/>'
-             f'<circle cx="{cx}" cy="{cy}" r="44" fill="none" stroke="{t["muted"]}" stroke-width="1.5"/>')
+             f'<circle cx="{cx}" cy="{cy}" r="44" fill="url(#dots-{uid})"/>')
 
     # facts row
-    body += f'<line x1="0" y1="216" x2="{W}" y2="216" stroke="{t["border"]}" stroke-width="1.5"/>'
-    for x in (211.5, 423):
-        body += f'<line x1="{x}" y1="216" x2="{x}" y2="{H - 1}" stroke="{t["muted"]}" stroke-width="1.2"/>'
+    body += f'<line x1="8.5" y1="226.5" x2="{W - 8.5}" y2="226.5" stroke="{t["border"]}" stroke-width="1.1"/>'
+    for x in (216.5, 423.5):
+        body += f'<line x1="{x}" y1="226.5" x2="{x}" y2="291.5" stroke="{t["border"]}" stroke-opacity="0.6" stroke-width="0.9"/>'
 
     def cell(x, label_, value_svg):
-        return text(x, 244, label_, 10.5, t["muted"], 500, mono=True, ls=0.9) + value_svg
+        return text(x, 246, label_, 8.8, t["muted"], BODY, mono=True, ls=0.4) + value_svg
 
-    body += cell(28, "AUTHOR / HANDLE",
-                 text(28, 273, fit(h.get("author", d["name"]), 172, 17, bold=True), 17, t["ink"], 800))
+    body += cell(26, "AUTHOR / HANDLE",
+                 text(26, 268, fit(h.get("author", d["name"]), 180, 14, bold=True), 14, t["deep"], HEAD))
     cnt = str(d["public_repos"])
-    body += cell(239, "PUBLIC REPOSITORIES",
-                 text(239, 274, cnt, 20, t["accent"], 800, mono=True)
-                 + text(239 + tw(cnt, 20, mono=True) + 8, 274, "REPOS", 13, t["ink"], 800, mono=True))
-    # primary stack takes the space the stars/followers cell used to occupy
-    stack, shown = h.get("primary_stack", []), ""
-    for item in stack:
+    body += cell(234, "PUBLIC REPOSITORIES",
+                 text(234, 268, cnt, 15, t["accent"], 700, mono=True)
+                 + text(234 + tw(cnt, 15, mono=True) + 6, 268, "REPOS", 10.5, t["deep"], 500, mono=True))
+    # primary stack takes the room of the old stars/followers cell
+    shown = ""
+    for item in h.get("primary_stack", []):
         trial = (shown + " \u00b7 " + item) if shown else item
-        if tw(trial, 12.5, mono=True) > 388:
+        if tw(trial, 12, mono=True) > 380:
             break
         shown = trial
-    body += cell(439, h.get("stack_label", "PRIMARY STACK"), text(439, 273, shown, 12.5, t["ink"], 800, mono=True))
+    body += cell(441, h.get("stack_label", "PRIMARY STACK"), text(441, 268, shown, 12, t["deep"], 500, mono=True))
     return doc(W, H, defs, body, f"{login} \u2014 profile")
 
 
@@ -116,11 +128,12 @@ def hero(cfg, d, t):
 def head(cfg, d, t, key):
     W, H = 846, 36
     s = cfg["sections"][key]
-    out = (f'<rect x="0.75" y="0.75" width="{W - 1.5}" height="{H - 1.5}" fill="{t["bg"]}" '
-           f'stroke="{t["border"]}" stroke-width="1.5"/>')
-    tg, w = tag_auto(10, 7, s["tag"], t, 11, 22, 10)
-    out += tg + text(10 + w + 14, 22.5, s["title"], 12, t["ink"], 800, mono=True, ls=1.4)
-    out += text(W - 14, 22.5, s.get("right", ""), 11, t["muted"], 500, "end", mono=True, ls=0.8)
+    out = (f'<rect x="0.5" y="0.5" width="{W - 1}" height="{H - 1}" fill="{t["bg"]}" '
+           f'stroke="{t["grid"]}" stroke-width="1"/>')
+    w = tag_w(s["tag"], 74, 9.5, 0.6, 15)
+    out += tag(10, 7, w, 22, s["tag"], t, 9.5, 5, 0)
+    out += text(10 + w + 12, 22, s["title"], 12.5, t["deep"], HEAD, ls=0.4)
+    out += text(W - 14, 22, s.get("right", ""), 9.5, t["muted"], BODY, "end", mono=True)
     return doc(W, H, "", out, s["title"])
 
 
@@ -131,25 +144,23 @@ def card(cfg, d, t, i):
     r = cfg["repos"][i]
     info = d["repos"].get(r["name"], {})
     uid = _uid(f"card{i}", t)
-    defs, body = frame(W, H, t, uid, inner=False, grid_op=0.32)
-    tg = tag(14, 12, 74, 24, f"DWG-{i + 1:02d}", t, 12.5)
-    link = info.get("homepage") or info.get("url") or f"https://github.com/{d['login']}/{r['name']}"
+    defs, body = frame(W, H, t, uid, inner=False, sw=1.1)
+    body += tag(14, 12, 74, 20, f"DWG-{i + 1:02d}", t, 9.5, 5, 0)
+    link = r.get("link") or info.get("homepage") or info.get("url") or f"https://github.com/{d['login']}/{r['name']}"
     link = link.replace("https://", "").replace("http://", "").rstrip("/")
-    body += tg + text(W - 14, 29, fit(link + " \u2197", 250, 11, mono=True), 11, t["muted"], 500, "end", mono=True)
-    body += text(16, 72, r.get("title", r["name"]), 25, t["ink"], 900, extra='letter-spacing="-0.5"')
+    body += text(403, 25.5, fit(link + " \u2197", 290, 9.5, mono=True), 9.5, t["muted"], BODY, "end", mono=True)
+    body += text(16, 62, r.get("title", r["name"]), 18.5, t["deep"], 700)
     desc = r.get("desc") or info.get("description", "")
-    for k, line in enumerate(wrap(desc, 292, 13.5, 3, bold=False)):
-        body += text(16, 98 + k * 19, line, 13.5, t["ink2"], 500)
-    # emblem
-    ex, ey = 330, 56
-    body += (f'<rect x="{ex}" y="{ey}" width="72" height="64" fill="{t["panel"]}" stroke="{t["border"]}" stroke-width="1.5"/>'
-             f'<circle cx="{ex + 36}" cy="{ey + 32}" r="20" fill="none" stroke="{t["accent"]}" stroke-width="1.6"/>'
-             f'<rect x="{ex + 26}" y="{ey + 22}" width="20" height="20" fill="none" stroke="{t["ink"]}" stroke-width="1.1" stroke-dasharray="2 2"/>'
-             f'<circle cx="{ex + 36}" cy="{ey + 32}" r="4" fill="{t["accent"]}"/>')
-    body += dashed(16, W - 16, 150, t)
+    for k, line in enumerate(wrap(desc, 290, 12, 3, bold=False)):
+        body += text(16, 88 + k * 16, line, 12, t["ink2"], BODY)
+    body += (f'<rect x="322" y="52" width="78" height="68" fill="{t["panel"]}" stroke="{t["border"]}" stroke-width="1"/>'
+             f'<circle cx="361" cy="86" r="20" fill="none" stroke="{t["accent"]}" stroke-width="1.2"/>'
+             f'<rect x="347" y="72" width="28" height="28" fill="none" stroke="{t["border"]}" stroke-dasharray="2 2" stroke-width="1"/>'
+             f'<circle cx="361" cy="86" r="4" fill="{t["accent"]}"/>')
+    body += dashed(14, 403, 152, t)
     foot = r.get("footer") or (
         f"{info.get('language') or 'Code'} \u00b7 \u2605 {info.get('stars', 0)} \u00b7 Forks {info.get('forks', 0)} \u00b7 OSS")
-    body += text(16, 175, fit(foot, W - 32, 12, mono=True), 12, t["muted"], 500, mono=True)
+    body += text(16, 176, fit(foot, W - 32, 10.5, mono=True), 10.5, t["muted"], BODY, mono=True)
     return doc(W, H, defs, body, r["name"])
 
 
@@ -161,11 +172,19 @@ def quote(cfg, d, t):
     uid = _uid("quote", t)
     defs, body = frame(W, H, t, uid)
     body += header(W, q.get("tag", "MANIFESTO"), q.get("right", "NOTE // 01"), t)
-    body += f'<rect x="20" y="54" width="4" height="86" fill="{t["accent"]}"/>'
-    lines = wrap(q["text"], 560, 18, 3, bold=True)
+    body += f'<rect x="20" y="52" width="4" height="90" fill="{t["accent"]}"/>'
+    lines = wrap(q["text"], 560, 15, 3, bold=True)
+    if len(lines) == 2:                      # balance the two lines instead of filling the first
+        words = q["text"].split()
+        best = min(range(1, len(words)), key=lambda i: abs(len(" ".join(words[:i])) - len(" ".join(words[i:]))))
+        lines = [" ".join(words[:best]), " ".join(words[best:])]
+    defs += css(f".cur-{uid}{{animation:blink-{uid} 1.4s steps(1,end) infinite}}"
+                f"@keyframes blink-{uid}{{0%,49%{{fill-opacity:1}}50%,100%{{fill-opacity:.15}}}}")
     for k, line in enumerate(lines):
-        body += text(38, 72 + k * 23, line, 18, t["ink"], 800)
-    body += text(38, 134, q.get("attribution", "\u2014 ENGINEERING NOTE \u00b7 2026"), 11.5, t["muted"], 500, mono=True, ls=0.6)
+        cur = f'<tspan class="cur-{uid}" fill="{t["accent"]}" dx="4">\u258c</tspan>' if k == len(lines) - 1 else ""
+        body += (f'<text x="38" y="{76 + k * 21}" font-family="{SANS}" font-size="15" font-weight="{HEAD}" '
+                 f'fill="{t["deep"]}">{esc(line)}{cur}</text>')
+    body += text(38, 141, q.get("attribution", "\u2014 ENGINEERING NOTE \u00b7 2026"), 10, t["muted"], BODY, mono=True, ls=0.6)
     return doc(W, H, defs, body, q["text"])
 
 
@@ -177,19 +196,30 @@ def dock(cfg, d, t):
     uid = _uid("dock", t)
     defs, body = frame(W, H, t, uid)
     skills = k["skills"]
-    body += header(W, k.get("tag", "SKILL DOCK"), f"{len(skills):02d} MODULES", t)
-    body += text(18, 62, k.get("title", "Core Stack & Daily Toolchain"), 17, t["ink"], 800)
-    body += text(W - 18, 60, k.get("right", "PRODUCTION STACK"), 11.5, t["muted"], 500, "end", mono=True, ls=0.8)
-    cols = [t["accent"], t["cyan"], t["teal"], t["amber"]]
-    x, y = 18, 72
-    for i, s in enumerate(skills):
-        w = round(31 + tw(s, 12, mono=True, bold=True))
-        if x + w > W - 18:
-            x, y = 18, y + 26
-        body += chip(x, y, w, 21, t)
-        body += f'<rect x="{x + 9}" y="{y + 8}" width="5" height="5" fill="{cols[i % 4]}"/>'
-        body += text(x + 20, y + 14.5, s, 12, t["ink"], 800, mono=True)
-        x += w + 8
+    body += header(W, k.get("tag", "SKILL DOCK"), f"{len(skills)} MODULES", t)
+    body += text(20, 59, k.get("title", "Core Stack & Daily Toolchain"), 15.5, t["deep"], HEAD)
+    body += text(612, 59, k.get("right", "PRODUCTION STACK"), 9.5, t["muted"], BODY, "end", mono=True, ls=0.8)
+    cols = [t["cyan"], t["teal"], t["amber"], t["accent"]]
+    # flow the chips; fall back to tighter rows when more than two lines are needed
+    widths = [round(len(s) * 6.3 + 30) for s in skills]
+    rows, cur, cx = [], [], 20
+    for i, w in enumerate(widths):
+        if cur and cx + w > 612:
+            rows.append(cur)
+            cur, cx = [], 20
+        cur.append(i)
+        cx += w + 7
+    rows.append(cur)
+    ch, pitch, y0 = (25, 32, 74) if len(rows) <= 2 else (22, 27, 68)
+    for r_i, row in enumerate(rows):
+        x, y = 20, y0 + r_i * pitch
+        for i in row:
+            w = widths[i]
+            body += (f'<polygon points="{chamfer(x, y, w, ch, 5)}" fill="{t["paper"]}" '
+                     f'stroke="{t["border"]}" stroke-width="1"/>')
+            body += f'<rect x="{x + 8}" y="{y + ch / 2 - 2.5:.1f}" width="5" height="5" fill="{cols[i % 4]}"/>'
+            body += text(x + 18, y + ch / 2 + 3.8, skills[i], 10.5, t["deep"], 500, mono=True)
+            x += w + 7
     return doc(W, H, defs, body, k.get("title", "Skill dock"))
 
 
@@ -203,36 +233,37 @@ def radar(cfg, d, t):
     body += header(W, k.get("tag", "ABILITY RADAR"), k.get("right", "ENGINEER SPEC"), t)
     axes = k["axes"][:6]
     n = len(axes)
-    cx, cy, R = 92, 98, 31
-    for f in (1.0, 0.66, 0.33):
+    cx, cy, R = 98, 95, 40
+    for f, sw, dash in ((0.35, 0.7, ' stroke-dasharray="2 2"'), (0.68, 0.7, ' stroke-dasharray="2 2"'), (1.0, 1.1, "")):
         pts = " ".join("%.1f,%.1f" % polar(cx, cy, R * f, -90 + i * 360 / n) for i in range(n))
-        body += (f'<polygon points="{pts}" fill="none" stroke="{t["grid"]}" stroke-width="{1.6 if f == 1 else 1}" '
-                 f'{"" if f == 1 else "stroke-dasharray=\"3 3\""}/>')
+        body += f'<polygon points="{pts}" fill="none" stroke="{t["grid"]}" stroke-width="{sw}"{dash}/>'
     for i in range(n):
         x, y = polar(cx, cy, R, -90 + i * 360 / n)
-        body += f'<line x1="{cx}" y1="{cy}" x2="{x:.1f}" y2="{y:.1f}" stroke="{t["grid"]}" stroke-width="1"/>'
+        body += f'<line x1="{cx}" y1="{cy}" x2="{x:.1f}" y2="{y:.1f}" stroke="{t["grid"]}" stroke-width="0.7"/>'
     pts, dots = [], ""
-    cols = [t["accent"], t["cyan"], t["teal"], t["accent"], t["amber"], t["cyan"]]
     for i, a in enumerate(axes):
         ang = -90 + i * 360 / n
         x, y = polar(cx, cy, R * a["value"] / 100, ang)
         pts.append(f"{x:.1f},{y:.1f}")
-        dots += f'<circle cx="{x:.1f}" cy="{y:.1f}" r="3.4" fill="{t["cyan"] if i % 2 else t["accent"]}" stroke="{t["paper"]}" stroke-width="1.2"/>'
+        dots += (f'<circle cx="{x:.1f}" cy="{y:.1f}" r="2.6" fill="{t["cyan"] if i % 2 else t["accent"]}" '
+                 f'stroke="{t["paper"]}" stroke-width="0.9"/>')
         lx, ly = polar(cx, cy, R + 13, ang)
-        anchor = "middle" if abs(lx - cx) < 6 else ("start" if lx > cx else "end")
-        body += text(f"{lx:.1f}", f"{ly + 3.5:.1f}", a["label"], 10.5, t["ink2"], 800, anchor, mono=True)
-    body += (f'<polygon points="{" ".join(pts)}" fill="{t["accent"]}" fill-opacity="0.22" stroke="{t["accent"]}" '
-             f'stroke-width="2" stroke-linejoin="round"/>' + dots)
+        body += text(f"{lx:.1f}", f"{ly + 3:.1f}", a["label"], 8.2, t["ink2"], 700, "middle", mono=True)
+    defs += css(f".rpoly-{uid}{{animation:rpls-{uid} 4.2s ease-in-out infinite}}"
+                f"@keyframes rpls-{uid}{{0%,100%{{fill-opacity:.2}}50%{{fill-opacity:.36}}}}")
+    body += (f'<polygon class="rpoly-{uid}" points="{" ".join(pts)}" fill="{t["accent"]}" fill-opacity="0.2" stroke="{t["accent"]}" '
+             f'stroke-width="1.6" stroke-linejoin="round"/>' + dots)
     avg = round(sum(a["value"] for a in axes) / n)
-    body += text(170, 73, f"AVG {avg}/100", 21, t["ink"], 900)
-    body += text(W - 18, 71, k.get("matrix", "HEX MATRIX"), 11, t["accent"], 800, "end", mono=True, ls=0.6)
-    body += f'<line x1="170" y1="79" x2="{W - 18}" y2="79" stroke="{t["grid"]}" stroke-width="1.5"/>'
+    body += text(186, 58, f"AVG {avg}/100", 14, t["deep"], 700)
+    body += text(398, 57, k.get("matrix", "HEX MATRIX"), 8.6, t["accent"], 700, "end", mono=True)
+    body += f'<line x1="186" y1="63" x2="398" y2="63" stroke="{t["grid"]}" stroke-width="0.8"/>'
+    cols = [t["accent"], t["cyan"], t["teal"], t["amber"], t["accent"], t["cyan"]]
     for i, a in enumerate(axes):
-        x0, y0 = 170 + (i % 2) * 124, 94 + (i // 2) * 20
-        body += text(x0, y0, a["label"], 11.5, t["ink"], 800, mono=True)
-        body += text(x0 + 112, y0, a["value"], 11, t["muted"], 500, "end", mono=True)
-        body += (f'<rect x="{x0}" y="{y0 + 4}" width="112" height="6" fill="{t["panel"]}"/>'
-                 f'<rect x="{x0}" y="{y0 + 4}" width="{112 * a["value"] / 100:.1f}" height="6" fill="{cols[i % 6]}"/>')
+        x0, y0 = 186 + (i % 2) * 111, 74 + (i // 2) * 25
+        body += text(x0, y0, a["label"], 8.6, t["deep"], 700, mono=True)
+        body += text(x0 + 97, y0, a["value"], 8.4, t["muted"], BODY, "end", mono=True)
+        body += (f'<rect x="{x0}" y="{y0 + 4}" width="97" height="5" fill="{t["panel"]}"/>'
+                 f'<rect x="{x0}" y="{y0 + 4}" width="{97 * a["value"] / 100:.0f}" height="5" fill="{cols[i % 6]}"/>')
     return doc(W, H, defs, body, k.get("tag", "Radar"))
 
 
@@ -253,25 +284,25 @@ def rhythm(cfg, d, t):
         off = 0
     utc = "UTC" + ("%+d" % off if off else "+0")
     body += header(W, k.get("tag", "CODING RHYTHM"), f"{utc} \u00b7 PEAK {peak:02d}:00", t)
-    body += text(18, 66, k.get("title", "Commit Cadence"), 17, t["ink"], 800)
+    body += text(20, 58, k.get("title", "Commit Cadence"), 14.5, t["deep"], HEAD)
     badge = k.get("badge") or ("MORNING CODER" if 6 <= peak < 12 else "AFTERNOON CODER" if 12 <= peak < 18
                                 else "EVENING CODER" if 18 <= peak < 24 else "NIGHT OWL")
-    bw = round(tw(badge, 11.5, mono=True) + 0.7 * len(badge) + 22)
-    body += (f'<rect x="{W - 18 - bw}" y="49" width="{bw}" height="22" fill="{t["accent"]}"/>'
-             + text(W - 18 - bw / 2, 64, badge, 11.5, t["tag_text"], 800, "middle", mono=True, ls=0.7))
+    bw = max(89, round(len(badge) * 6.2 + 20))
+    body += (f'<rect x="{398 - bw}" y="45" width="{bw}" height="18" fill="{t["accent"]}"/>'
+             + text(398 - bw / 2, 57, badge, 9, t["tag_text"], 700, "middle", mono=True, ls=0.5))
     order = [(6 + i) % 24 for i in range(24)]
     mx = max(hist) or 1
     for i, hr in enumerate(order):
-        bh = max(3, 46 * hist[hr] / mx)
+        bh = max(4, 50 * hist[hr] / mx)
         col = t["accent"] if hr == peak else t["cyan"] if hist[hr] >= 0.6 * mx else t["soft"]
-        body += f'<rect x="{20 + i * 15.75:.1f}" y="{118 - bh:.1f}" width="12.8" height="{bh:.1f}" fill="{col}"/>'
-    body += f'<line x1="20" y1="119.5" x2="{W - 20}" y2="119.5" stroke="{t["ink"]}" stroke-width="1.5"/>'
+        body += f'<rect x="{21.5 + i * 15.75:.1f}" y="{122 - bh:.1f}" width="12.8" height="{bh:.1f}" fill="{col}"/>'
+    body += f'<line x1="20" y1="123.5" x2="398" y2="123.5" stroke="{t["border"]}" stroke-width="1"/>'
     for g, (lab, hrs) in enumerate((("06\u201312", range(6, 12)), ("12\u201318", range(12, 18)),
                                     ("18\u201324", range(18, 24)), ("00\u201306", range(0, 6)))):
         pct = round(100 * sum(hist[h_] for h_ in hrs) / total)
         gx = 20 + g * 94.5
-        body += text(gx, 138, lab, 10.5, t["muted"], 500, mono=True)
-        body += text(gx + 41, 138, f"{pct}%", 10.5, t["ink"], 800, mono=True)
+        body += text(gx, 139, lab, 9, t["muted"], BODY, mono=True)
+        body += text(gx + 36, 139, f"{pct}%", 9, t["deep"], 700, mono=True)
     return doc(W, H, defs, body, "Commit cadence")
 
 
@@ -286,14 +317,18 @@ def streak(cfg, d, t):
     defs, body = frame(W, H, t, uid)
     cur, best, last = D.streaks(d["weeks"])
     body += header(W, "STREAK", "LIVE" if cur else "IDLE", t)
-    body += pixels(FLAME, {"c": t["cyan"], "b": t["accent"], "a": t["amber"]}, 24, 56, 4)
-    body += text(64, 92, cur, 38, t["ink"], 900) + text(64 + tw(cur, 38, bold=True) + 3, 92, "d", 13, t["accent"], 800, mono=True)
-    body += text(64, 109, f"BEST {best}d", 11.5, t["muted"], 500, mono=True, ls=0.6)
-    body += text(20, 128, "LAST 14 DAYS", 10.5, t["muted"], 500, mono=True, ls=0.6)
+    defs += css(f".flm-{uid}{{animation:flm-{uid} 1.9s ease-in-out infinite}}"
+                f"@keyframes flm-{uid}{{0%,100%{{transform:translate(38px,52px) scaleY(1)}}"
+                f"50%{{transform:translate(38px,51px) scaleY(1.04)}}}}")
+    body += (f'<g class="flm-{uid}" transform="translate(38 52)">'
+             + pixels(FLAME, {"c": t["cyan"], "b": t["accent"], "a": t["amber"]}, 0, 0, 4) + '</g>')
+    body += text(76, 80, cur, 28, t["deep"], 700) + text(76 + tw(cur, 28, bold=True) + 3, 80, "d", 11, t["accent"], 700, mono=True)
+    body += text(76, 95, f"BEST {best}d", 8.8, t["muted"], BODY, mono=True)
+    body += text(20, 123, "LAST 14 DAYS", 8.2, t["muted"], BODY, mono=True)
     for i, day in enumerate(last):
         c = day["count"]
         col = t["soft"] if c == 0 else t["teal"] if c <= 2 else t["cyan"] if c <= 5 else t["accent"]
-        body += f'<rect x="{20 + i * 12:.0f}" y="134" width="9" height="9" fill="{col}"/>'
+        body += f'<rect x="{20 + i * 11}" y="128" width="8" height="7" fill="{col}"/>'
     return doc(W, H, defs, body, "Commit streak")
 
 
@@ -311,41 +346,44 @@ def tile(cfg, d, t):
     scene = k.get("scene", "coffee")
     ltag, rtxt = SCENES.get(scene, ("TILE", ""))
     body += header(W, k.get("tag", ltag), k.get("right", rtxt), t)
-    bx, by, bw, bh = 14, 46, 176, 68
-    body += (f'<rect x="{bx}" y="{by}" width="{bw}" height="{bh}" fill="{t["panel"]}" stroke="{t["border"]}" stroke-width="1.5"/>'
-             f'<line x1="{bx}" y1="{by + bh / 2}" x2="{bx + bw}" y2="{by + bh / 2}" stroke="{t["muted"]}" stroke-opacity="0.45"/>'
-             f'<line x1="{bx + bw / 2}" y1="{by}" x2="{bx + bw / 2}" y2="{by + bh}" stroke="{t["muted"]}" stroke-opacity="0.45"/>')
+    bx, by, bw, bh = 14, 45, 176, 75
+    body += f'<rect x="{bx}" y="{by}" width="{bw}" height="{bh}" fill="{t["panel"]}" stroke="{t["border"]}" stroke-width="1"/>'
     cx = bx + bw / 2
-    pal = {"m": t["ink"], "a": t["amber"], "s": t["muted"], "c": t["cyan"], "b": t["accent"], "w": t["paper"]}
+    pal = {"m": t["deep"] if t["name"] == "light" else t["ink2"], "a": t["amber"], "s": t["muted"],
+           "c": t["cyan"], "b": t["accent"], "w": t["paper"]}
     if scene == "coffee":
         mug = ["..s..s....", "...s..s...", ".mmmmmm...", ".maaaamm..", ".maaaam.m.", ".maaaam.m.", ".maaaammm.", "..mmmm...."]
-        body += pixels(mug, pal, cx - 20, by + 14, 4)
-        body += (f'<g opacity="0.8"><rect x="{cx - 8}" y="{by + 6}" width="3" height="3" fill="{t["muted"]}">'
-                 f'<animate attributeName="y" values="{by + 12};{by + 4}" dur="2.4s" repeatCount="indefinite"/>'
-                 f'<animate attributeName="opacity" values="0.9;0" dur="2.4s" repeatCount="indefinite"/></rect></g>')
+        body += pixels(mug, pal, cx - 26, by + 24, 5)
+        body += (f'<rect x="{cx - 11}" y="{by + 10}" width="3" height="3" fill="{t["muted"]}">'
+                 f'<animate attributeName="y" values="{by + 20};{by + 6}" dur="2.4s" repeatCount="indefinite"/>'
+                 f'<animate attributeName="opacity" values="0.9;0" dur="2.4s" repeatCount="indefinite"/></rect>')
     elif scene == "rain":
         cloud = [".....mmmmmm....", "..mmmmmmmmmmm..", ".mmmmmmmmmmmmm.", ".mmmmmmmmmmmmm."]
-        body += pixels(cloud, pal, cx - 30, by + 10, 4)
+        body += pixels(cloud, pal, cx - 30, by + 8, 4)
     elif scene == "sun":
         sun = ["...aaaa...", "..aaaaaa..", ".aaaaaaaa.", ".aaaaaaaa.", "..aaaaaa..", "...aaaa..."]
-        body += pixels(sun, pal, cx - 20, by + 16, 4)
+        body += pixels(sun, pal, cx - 20, by + 20, 4)
     elif scene == "moon":
         moon = ["..mmmm..", ".mm.....", "mm......", "mm......", ".mm.....", "..mmmm.."]
-        body += pixels(moon, {"m": t["accent"]}, cx - 14, by + 14, 5)
+        body += pixels(moon, {"m": t["accent"]}, cx - 20, by + 20, 5)
     else:
-        body += text(cx, by + 44, "</>", 30, t["accent"], 800, "middle", mono=True)
+        body += text(cx, by + 46, "</>", 28, t["accent"], 700, "middle", mono=True)
     weather = k.get("weather", "rain" if scene == "rain" else "none")
     if weather in ("rain", "snow"):
         for i in range(6):
             x = bx + 22 + i * 27
             if weather == "rain":
-                body += (f'<line x1="{x}" y1="{by + 40}" x2="{x - 3}" y2="{by + 48}" stroke="{t["cyan"] if i % 2 else t["accent"]}" stroke-width="2.4">'
-                         f'<animateTransform attributeName="transform" type="translate" values="0 -6;0 14" dur="{1.1 + i * 0.07:.2f}s" repeatCount="indefinite"/></line>')
+                if i == 0:
+                    defs += css(f".drp-{uid}{{animation:drp-{uid} 1.45s linear infinite}}"
+                                f"@keyframes drp-{uid}{{0%{{transform:translate(0,-4px);opacity:0}}30%{{opacity:1}}"
+                                f"100%{{transform:translate(-7px,28px);opacity:0}}}}")
+                body += (f'<line class="drp-{uid}" style="animation-delay:{i * 0.22:.2f}s" x1="{x}" y1="{by + 28}" '
+                         f'x2="{x - 4}" y2="{by + 38}" stroke="{t["cyan"] if i % 2 else t["accent"]}" stroke-width="1.9"/>')
             else:
                 body += (f'<rect x="{x}" y="{by + 6}" width="3" height="3" fill="{t["ink2"]}" opacity="0.8">'
-                         f'<animateTransform attributeName="transform" type="translate" values="0 0;{(-1) ** i * 5} 56" dur="{3 + i * 0.35:.2f}s" repeatCount="indefinite"/></rect>')
-    body += text(W / 2, 132, k.get("title", "Ship Small"), 14.5, t["ink"], 800, "middle")
-    body += text(W / 2, 145, k.get("subtitle", ""), 10.5, t["muted"], 500, "middle", mono=True, ls=0.6)
+                         f'<animateTransform attributeName="transform" type="translate" values="0 0;{(-1) ** i * 5} 62" dur="{3 + i * 0.35:.2f}s" repeatCount="indefinite"/></rect>')
+    body += text(102, 137, k.get("title", "Ship Small"), 13, t["deep"], HEAD, "middle")
+    body += text(102, 150, k.get("subtitle", ""), 8.8, t["muted"], BODY, "middle", mono=True, ls=0.4)
     return doc(W, H, defs, body, k.get("title", "Tile"))
 
 
@@ -355,8 +393,14 @@ ROBOT = [".....cc.....", ".....dd.....", ".dddddddddd.", ".dwwwwwwwwd.", ".dwkkw
          ".dwkkwwkkwd.", ".dwwwwwwwwd.", ".dwppppppwd.", ".dddddddddd.", "..dd....dd.."]
 
 
+RUNNER = ["..c....c..", ".dddddddd.", ".dwkwwkwd.", ".dwwwwwwd.", ".dwppppwd.", ".dddddddd.", "..dd..dd.."]
+ROBOT_BLINK = list(ROBOT)
+ROBOT_BLINK[4] = ".dwwwwwwwwd."
+
+
 def robot_pal(t):
-    return {"c": t["cyan"], "d": t["ink"], "w": t["paper"], "k": t["accent"], "p": t["amber"]}
+    return {"c": t["cyan"], "d": t["deep"] if t["name"] == "light" else t["ink2"],
+            "w": t["paper"] if t["name"] == "light" else "#DCEBFA", "k": t["accent"], "p": t["amber"]}
 
 
 def sticker(cfg, d, t):
@@ -365,54 +409,65 @@ def sticker(cfg, d, t):
     uid = _uid("sticker", t)
     defs, body = frame(W, H, t, uid)
     body += header(W, k.get("tag", "CHARM"), k.get("right", "PEEKER"), t)
-    x, y, w, h = 34, 44, 136, 98
-    c = 9
-    pts = f"{x + c},{y} {x + w},{y} {x + w},{y + h - c} {x + w - c},{y + h} {x},{y + h} {x},{y + c}"
-    body += f'<polygon points="{pts}" fill="{t["paper"]}" stroke="{t["border"]}" stroke-width="2"/>'
-    body += (f'<polygon points="{x + 7 + c},{y + 7} {x + w - 7},{y + 7} {x + w - 7},{y + h - 7 - c} {x + w - 7 - c},{y + h - 7} {x + 7},{y + h - 7} {x + 7},{y + 7 + c}" '
-             f'fill="none" stroke="{t["soft"]}" stroke-width="1" stroke-dasharray="3 3"/>')
-    body += pixels(ROBOT, robot_pal(t), x + w / 2 - 24, y + 9, 4)
-    body += (f'<rect x="{x + 14}" y="{y + 50}" width="{w - 28}" height="2.5" fill="{t["ink"]}"/>'
-             f'<rect x="{x + 14}" y="{y + 56}" width="{w - 28}" height="18" fill="{t["accent"]}"/>')
-    body += text(x + w / 2, y + 69, k.get("label", "FRONTEND"), 11.5, t["tag_text"], 800, "middle", mono=True, ls=1)
-    body += text(x + w / 2, y + 85, k.get("caption", "BUILDING \u00b7 LIVE"), 9.5, t["muted"], 500, "middle", mono=True, ls=0.6)
+    body += (f'<polygon points="{chamfer(38, 47, 130, 90, 8)}" fill="{t["paper"]}" fill-opacity="0.96" '
+             f'stroke="{t["border"]}" stroke-width="1.2"/>'
+             f'<polygon points="{chamfer(41, 50, 124, 84, 6)}" fill="none" stroke="{t["grid"]}" '
+             f'stroke-dasharray="2 2" stroke-width="0.7"/>')
+    defs += css(f".stkbob-{uid}{{animation:bob-{uid} 2.8s ease-in-out infinite}}"
+                f"@keyframes bob-{uid}{{0%,100%{{transform:translateY(0)}}50%{{transform:translateY(-2px)}}}}"
+                f".stka-{uid}{{animation:sa-{uid} 3.8s steps(1,end) infinite}}"
+                f"@keyframes sa-{uid}{{0%,82%,100%{{opacity:1}}83%,99%{{opacity:0}}}}"
+                f".stkb-{uid}{{opacity:0;animation:sb-{uid} 3.8s steps(1,end) infinite}}"
+                f"@keyframes sb-{uid}{{0%,82%,100%{{opacity:0}}83%,99%{{opacity:1}}}}")
+    body += (f'<g class="stkbob-{uid}"><g class="stka-{uid}">{pixels(ROBOT, robot_pal(t), 79, 58, 4)}</g>'
+             f'<g class="stkb-{uid}">{pixels(ROBOT_BLINK, robot_pal(t), 79, 58, 4)}</g></g>')
+    body += f'<rect x="54" y="104" width="98" height="14" fill="{t["accent"]}"/>'
+    body += text(103, 114, k.get("label", "FRONTEND"), 9, t["tag_text"], 700, "middle", mono=True, ls=0.6)
+    body += text(103, 129, k.get("caption", "BUILDING \u00b7 LIVE"), 8, t["muted"], BODY, "middle", mono=True)
     return doc(W, H, defs, body, "Sticker")
 
 
 # ---------------------------------------------------------------- skyline ---------------------
+
+# 3D skyline geometry: week step (+13.8, +5.6), day step (-11.5, +6.2); cube top 12.2 x 5.2.
+SKY_H = (4.6, 16.6, 24.6, 32.6, 40.6)
+
 
 def skyline(cfg, d, t):
     W, H = 632, 160
     uid = _uid("skyline", t)
     defs, body = frame(W, H, t, uid)
     weeks = d["weeks"][-18:]
-    total = sum(day["count"] for w in weeks for day in w)
-    body += header(W, "3D SKYLINE", f"@{d['login']} \u00b7 {total:,} CONTRIBUTIONS", t)
-    mx = max([day["count"] for w in weeks for day in w] + [1])
-    dx, dy, maxh = 8.4, 3.7, 26
-    ox, oy = W / 2 - 6, 64
-    nz = sorted(day["count"] for w in weeks for day in w if day["count"] > 0) or [1]
-    qs = [nz[int(len(nz) * f)] for f in (0.25, 0.5, 0.75)]
-    cells = []
+    year_total = sum(_days(d["weeks"]))
+    body += header(W, "3D SKYLINE", f"@{d['login']} \u00b7 {year_total:,} CONTRIBUTIONS", t)
+    counts = _days(weeks)
+    mx = max(counts + [1])
+    nz = sorted(c for c in counts if c > 0) or [1]
+    qs = [nz[min(len(nz) - 1, int(len(nz) * f))] for f in (0.25, 0.5, 0.75)]
+    cubes = []
     for wi, w in enumerate(weeks):
         for di, day in enumerate(w):
-            cells.append((wi + di, wi, di, day["count"]))
-    for _, wi, di, c in sorted(cells):
-        lvl = 0 if c == 0 else 1 + sum(c > q for q in qs)
+            c = day["count"]
+            lvl = 0 if c == 0 else 1 + sum(c > q for q in qs)
+            cx = 241.0 + wi * 13.8 - di * 11.5
+            by = 78.6 + wi * 5.6 + di * 6.2
+            cubes.append((by, cx, lvl))
+    f = lambda pts: " ".join(f"{x:.1f},{y:.1f}" for x, y in pts)
+    sk = ""
+    for by, cx, lvl in sorted(cubes):
+        h = SKY_H[lvl]
         col = t["levels"][lvl]
-        hh = 1.6 if c == 0 else 4 + maxh * (c / mx) ** 0.5
-        px = ox + (wi - di) * dx
-        py = oy + (wi + di) * dy
-        top = [(px, py - hh - dy), (px + dx, py - hh), (px, py - hh + dy), (px - dx, py - hh)]
-        left = [(px - dx, py - hh), (px, py - hh + dy), (px, py + dy), (px - dx, py)]
-        right = [(px, py - hh + dy), (px + dx, py - hh), (px + dx, py), (px, py + dy)]
-        f = lambda pts: " ".join(f"{x:.1f},{y:.1f}" for x, y in pts)
-        body += (f'<polygon points="{f(left)}" fill="{shade(col, 0.78)}"/>'
-                 f'<polygon points="{f(right)}" fill="{shade(col, 0.6)}"/>'
-                 f'<polygon points="{f(top)}" fill="{col}"/>')
-    body += f'<rect x="20" y="140" width="8" height="8" fill="{t["accent"]}"/>'
-    body += text(34, 147, f"ISOMETRIC {len(weeks)}W \u00d7 7D", 10.5, t["muted"], 600, mono=True, ls=0.6)
-    body += text(W - 20, 147, "LIVE FROM GITHUB", 10.5, t["muted"], 600, "end", mono=True, ls=0.6)
+        ty = by - h
+        left = [(cx - 6.1, ty), (cx, ty + 2.6), (cx, by + 2.6), (cx - 6.1, by)]
+        right = [(cx, ty + 2.6), (cx + 6.1, ty), (cx + 6.1, by), (cx, by + 2.6)]
+        top = [(cx, ty - 2.6), (cx + 6.1, ty), (cx, ty + 2.6), (cx - 6.1, ty)]
+        sk += (f'<polygon points="{f(left)}" fill="{shade(col, t["side"][0])}"/>'
+               f'<polygon points="{f(right)}" fill="{shade(col, t["side"][1])}"/>'
+               f'<polygon points="{f(top)}" fill="{col}"/>')
+    body += f"<g>{sk}</g>"
+    body += f'<rect x="20" y="133" width="6" height="6" fill="{t["accent"]}"/>'
+    body += text(31, 140, f"ISOMETRIC {len(weeks)}W \u00d7 7D \u00b7 PEAK {mx}/DAY", 8.6, t["muted"], 500, mono=True)
+    body += text(612, 140, "LIVE FROM GITHUB", 8.6, t["muted"], BODY, "end", mono=True)
     return doc(W, H, defs, body, "Contribution skyline")
 
 
@@ -422,18 +477,21 @@ def runway(cfg, d, t):
     W, H = 846, 48
     k = cfg["runway"]
     uid = _uid("runway", t)
-    defs, body = frame(W, H, t, uid, inner=False, grid_op=0.35)
-    body += tag(10, 8, 104, 32, k.get("tag", "PATROL"), t, 11)
-    body += dashed(128, 560, 40, t)
-    for x in (230, 340, 450):
-        body += (f'<rect x="{x}" y="26" width="2" height="14" fill="{t["ink"]}"/>'
-                 f'<rect x="{x + 2}" y="26" width="8" height="5" fill="{t["cyan"]}"/>')
-    run = pixels(ROBOT, robot_pal(t), 0, 0, 3)
-    body += (f'<g transform="translate(130 8)"><g>{run}'
-             f'<animateTransform attributeName="transform" type="translate" values="0 0;0 -2;0 0" dur="0.5s" repeatCount="indefinite"/></g>'
-             f'<animateTransform attributeName="transform" additive="sum" type="translate" values="0 0;400 0;0 0" keyTimes="0;0.5;1" dur="14s" repeatCount="indefinite"/></g>')
-    body += f'<line x1="574" y1="10" x2="574" y2="38" stroke="{t["grid"]}" stroke-width="1.5"/>'
-    body += text(590, 29, fit(k.get("text", ""), 240, 11, mono=True), 11, t["muted"], 600, mono=True, ls=0.5)
+    defs, body = frame(W, H, t, uid, inner=False, sw=1.1)
+    body += f'<polygon points="{chamfer(8, 10, 76, 28, 5)}" fill="{t["accent"]}"/>'
+    body += text(46, 27.5, k.get("tag", "PATROL"), 9.5, t["tag_text"], 700, "middle", mono=True, ls=0.7)
+    body += dashed(90, 632, 36.5, t, "4 3", 1.2)
+    for x, c in ((209, t["cyan"]), (372, t["accent"]), (534, t["cyan"])):
+        body += (f'<rect x="{x}" y="22" width="2" height="14" fill="{t["border"]}"/>'
+                 f'<rect x="{x + 2}" y="22" width="7" height="5" fill="{c}"/>')
+    defs += css(f".rwalk-{uid}{{animation:rwalk-{uid} 16s ease-in-out infinite}}"
+                f"@keyframes rwalk-{uid}{{0%,100%{{transform:translateX(0)}}50%{{transform:translateX(494px)}}}}"
+                f".rhop-{uid}{{animation:rhop-{uid} .7s steps(2,end) infinite}}"
+                f"@keyframes rhop-{uid}{{0%,100%{{transform:translateY(0)}}50%{{transform:translateY(-3px)}}}}")
+    body += (f'<g class="rwalk-{uid}"><g class="rhop-{uid}"><g transform="translate(98 14)">'
+             f'{pixels(RUNNER, robot_pal(t), 0, 0, 3)}</g></g></g>')
+    body += f'<line x1="640" y1="11" x2="640" y2="37" stroke="{t["grid"]}" stroke-width="1"/>'
+    body += text(828, 27.5, fit(k.get("text", ""), 176, 9.5, mono=True, ls=0.4), 9.5, t["muted"], BODY, "end", mono=True, ls=0.4)
     return doc(W, H, defs, body, k.get("text", "Runway"))
 
 
@@ -444,51 +502,50 @@ def activity(cfg, d, t):
     uid = _uid("activity", t)
     defs, body = frame(W, H, t, uid)
     weeks = d["weeks"][-52:]
-    total = sum(day["count"] for w in weeks for day in w)
-    body += header(W, "SPACE SHOOTER", f"@{d['login']} \u00b7 {total:,} CONTRIBUTIONS", t, y=9)
+    total = sum(_days(weeks))
+    body += header(W, "SPACE SHOOTER", f"@{d['login']} \u00b7 {total:,} CONTRIBUTIONS", t)
     n = len(weeks)
-    pitch, size, gy = 13.6, 10.8, 48
-    gx = (W - n * pitch) / 2 + 18
+    px, py, cw, chh, gx, gy = 14.2, 11, 10, 9, 62, 46
     step = 0.5
     T = n * step
     for lab, row in (("MON", 1), ("WED", 3), ("FRI", 5)):
-        body += text(gx - 8, gy + row * pitch + 9, lab, 9.5, t["muted"], 600, "end", mono=True)
-    mx = max([day["count"] for w in weeks for day in w] + [1])
+        body += text(54, gy + row * py + 7.5, lab, 8, t["muted"], BODY, "end", mono=True)
+    mx = max(_days(weeks) + [1])
     targets = 0
     for wi, w in enumerate(weeks):
         for di, day in enumerate(w):
             c = day["count"]
             lvl = 0 if c == 0 else min(4, 1 + int(3.999 * c / mx))
-            fill = t["levels"][lvl] if lvl else t["levels"][0]
-            x, y = gx + wi * pitch, gy + di * pitch
+            x, y = gx + wi * px, gy + di * py
             if c > 0:
                 targets += 1
                 tc = wi * step
                 kt = [0, tc / T, min(0.999, (tc + 0.12) / T), 0.985, 1]
-                anim = (f'<animate attributeName="opacity" values="1;1;0.12;0.12;1" '
+                anim = (f'<animate attributeName="opacity" values="1;1;0.15;0.15;1" '
                         f'keyTimes="{";".join(f"{v:.4f}" for v in kt)}" dur="{T}s" repeatCount="indefinite"/>')
-                body += f'<rect x="{x:.1f}" y="{y}" width="{size}" height="{size}" fill="{fill}">{anim}</rect>'
+                body += f'<rect x="{x:.1f}" y="{y}" width="{cw}" height="{chh}" fill="{t["levels"][lvl]}">{anim}</rect>'
             else:
-                body += f'<rect x="{x:.1f}" y="{y}" width="{size}" height="{size}" fill="{fill}" opacity="0.7"/>'
-    # ship + bullets
-    sy = 163
-    xs = ";".join(f"{gx + i * pitch + size / 2:.1f}" for i in range(n))
+                body += f'<rect x="{x:.1f}" y="{y}" width="{cw}" height="{chh}" fill="{t["levels"][0]}"/>'
+    # ship + laser
+    sy = 166
+    mid = cw / 2
     kts = ";".join(f"{i / n:.4f}" for i in range(n))
-    ship = (f'<polygon points="0,-10 8,6 4,6 4,10 -4,10 -4,6 -8,6" fill="{t["paper"]}" stroke="{t["accent"]}" stroke-width="1.6"/>'
-            f'<circle cx="0" cy="0" r="2.2" fill="none" stroke="{t["accent"]}" stroke-width="1.2"/>')
-    body += f'<line x1="{gx}" y1="{sy - 13}" x2="{W - 20}" y2="{sy - 13}" stroke="{t["soft"]}" stroke-width="1.2" stroke-dasharray="8 3 2 3"/>'
+    ship = (f'<polygon points="0,-13 6,-3 14,6 6,6 4,10 -4,10 -6,6 -14,6 -6,-3" fill="{t["bg"]}" '
+            f'stroke="{t["accent"]}" stroke-width="1.4" stroke-linejoin="round"/>'
+            f'<circle cx="0" cy="-1" r="2.2" fill="none" stroke="{t["accent"]}" stroke-width="1"/>')
+    body += dashed(gx, gx + (n - 1) * px + cw, 143, t, "6 3 2 3", 1)
     body += (f'<g><animateTransform attributeName="transform" type="translate" calcMode="discrete" '
-             f'values="{";".join(f"{gx + i * pitch + size / 2:.1f} {sy}" for i in range(n))}" keyTimes="{kts}" dur="{T}s" repeatCount="indefinite"/>{ship}</g>')
-    body += (f'<rect width="2.4" height="9" fill="{t["cyan"]}" y="0">'
+             f'values="{";".join(f"{gx + i * px + mid:.1f} {sy}" for i in range(n))}" keyTimes="{kts}" dur="{T}s" repeatCount="indefinite"/>{ship}</g>')
+    body += (f'<rect width="2" height="9" fill="{t["cyan"]}" y="0">'
              f'<animateTransform attributeName="transform" type="translate" calcMode="discrete" '
-             f'values="{";".join(f"{gx + i * pitch + size / 2 - 1.2:.1f} 0" for i in range(n))}" keyTimes="{kts}" dur="{T}s" repeatCount="indefinite"/>'
-             f'<animate attributeName="y" values="{sy - 12};{gy + 4}" dur="{step}s" repeatCount="indefinite"/>'
+             f'values="{";".join(f"{gx + i * px + mid - 1:.1f} 0" for i in range(n))}" keyTimes="{kts}" dur="{T}s" repeatCount="indefinite"/>'
+             f'<animate attributeName="y" values="{sy - 14};{gy + 4}" dur="{step}s" repeatCount="indefinite"/>'
              f'<animate attributeName="opacity" values="1;0.2" dur="{step}s" repeatCount="indefinite"/></rect>')
-    body += f'<rect x="14" y="{H - 28}" width="8" height="8" fill="{t["accent"]}"/>'
-    body += text(28, H - 21, f"LIVE FROM GITHUB \u00b7 {targets} TARGETS", 10.5, t["muted"], 600, mono=True, ls=0.5)
-    lx = W - 190
-    body += text(lx - 14, H - 21, "LESS", 10, t["muted"], 500, "end", mono=True)
+    body += f'<rect x="20" y="178" width="6" height="6" fill="{t["accent"]}"/>'
+    body += text(32, 184, f"LIVE FROM GITHUB \u00b7 {targets} TARGETS", 8.6, t["muted"], 500, mono=True)
+    lx = W - 24 - 24
+    body += text(lx + 4, 184, "MORE", 8, t["muted"], BODY, mono=True)
     for i, col in enumerate(t["levels"]):
-        body += f'<rect x="{lx + i * 15}" y="{H - 29}" width="11" height="11" fill="{col}"/>'
-    body += text(lx + 5 * 15 + 8, H - 21, "MORE", 10, t["muted"], 500, mono=True)
+        body += f'<rect x="{lx - 66 + i * 12}" y="177" width="9" height="8" fill="{col}"/>'
+    body += text(lx - 72, 184, "LESS", 8, t["muted"], BODY, "end", mono=True)
     return doc(W, H, defs, body, "Contribution space shooter")
