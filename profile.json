@@ -1,0 +1,61 @@
+{
+  "login": "iamyugant",
+  "tz": "America/Indiana/Indianapolis",
+
+  "hero": {
+    "title": "IAMYUGANT",
+    "kicker": "SPECIFICATION // DEVELOPER IDENTITY",
+    "bio": null,
+    "note_label": "NOTE 01:",
+    "note": "Accessible UI \u00b7 Design systems \u00b7 Testing \u00b7 LLM tooling",
+    "author": "Yugant Nagralawala",
+    "stack_label": "PRIMARY STACK",
+    "primary_stack": ["React", "TypeScript", "Next.js", "Claude API", "Node.js", "PostgreSQL", "AWS"]
+  },
+
+  "sections": {
+    "repos": {"tag": "SEC. A-A", "title": "SELECTED REPOSITORIES", "right": "04 VERIFIED REPOS"},
+    "activity": {"tag": "SEC. B-B", "title": "CONTRIBUTION ACTIVITY", "right": "@iamyugant"}
+  },
+
+  "repos": [
+    {"name": "anchr",
+     "desc": "Full mobile banking flow in an iPhone frame: PIN setup, pay, send, request, card controls."},
+    {"name": "stxck",
+     "desc": "Chat with an AI analyst that pulls live quotes, charts and news, then paper-trade on it."},
+    {"name": "zealthy-mini-emr",
+     "desc": "Provider EMR and patient portal in one Next.js app: appointments, prescriptions, SQLite."},
+    {"name": "optionsplay-workspace",
+     "desc": "Trading workspace on a token-first design system, with an MCP endpoint for AI agents."}
+  ],
+
+  "manifesto": {
+    "tag": "MANIFESTO",
+    "right": "NOTE // 01",
+    "text": "I build interfaces anyone can use, tests can trust, and users never have to think about.",
+    "attribution": "\u2014 ENGINEERING NOTE \u00b7 2026"
+  },
+
+  "dock": {
+    "tag": "SKILL DOCK",
+    "title": "Core Stack & Daily Toolchain",
+    "right": "PRODUCTION STACK",
+    "skills": ["TypeScript", "React", "Next.js", "Node.js", "PostgreSQL", "Redis", "AWS", "Docker",
+               "Tailwind CSS", "Playwright", "Claude Code", "Codex", "Cursor"]
+  },
+
+  "radar": {
+    "tag": "FRONTEND RADAR",
+    "right": "REACT \u00b7 TS \u00b7 A11Y",
+    "matrix": "HEX MATRIX",
+    "axes": [
+      {"label": "UI", "value": 92}, {"label": "A11Y", "value": 85}, {"label": "TEST", "value": 80},
+      {"label": "AI", "value": 80}, {"label": "API", "value": 75}, {"label": "CLOUD", "value": 65}
+    ]
+  },
+
+  "rhythm": {"tag": "CODING RHYTHM", "title": "Commit Cadence", "badge": null},
+  "tile": {"scene": "coffee", "weather": "snow", "title": "Ship Small", "subtitle": "TEST EVERYTHING"},
+  "sticker": {"tag": "CHARM", "right": "PEEKER", "label": "FRONTEND", "caption": "YUGANT \u00b7 LIVE"},
+  "runway": {"tag": "BUILDING", "text": "ACCESSIBLE UI \u00b7 REACT \u00b7 TS \u00b7 AI"}
+}
