@@ -5,13 +5,7 @@
 </p>
 
 <p>
-  <a href="https://github.com/iamyugant"><picture><source media="(prefers-color-scheme: dark)" srcset="https://www.gitskins.com/api/section/skin-link?username=iamyugant&amp;skin=blueprint-cad&amp;k=github&amp;i=0&amp;mode=dark"><img src="https://www.gitskins.com/api/section/skin-link?username=iamyugant&amp;skin=blueprint-cad&amp;k=github&amp;i=0&amp;mode=light" alt="@iamyugant" height="32"></picture></a>
-  <a href="https://github.com/iamyugant/anchr"><picture><source media="(prefers-color-scheme: dark)" srcset="https://www.gitskins.com/api/section/skin-link?username=iamyugant&amp;skin=blueprint-cad&amp;k=flagship&amp;i=1&amp;r=anchr&amp;mode=dark"><img src="https://www.gitskins.com/api/section/skin-link?username=iamyugant&amp;skin=blueprint-cad&amp;k=flagship&amp;i=1&amp;r=anchr&amp;mode=light" alt="anchr" height="32"></picture></a>
-  <a href="https://github.com/iamyugant?tab=repositories"><picture><source media="(prefers-color-scheme: dark)" srcset="https://www.gitskins.com/api/section/skin-link?username=iamyugant&amp;skin=blueprint-cad&amp;k=repos&amp;i=2&amp;mode=dark"><img src="https://www.gitskins.com/api/section/skin-link?username=iamyugant&amp;skin=blueprint-cad&amp;k=repos&amp;i=2&amp;mode=light" alt="Repositories" height="32"></picture></a>
-</p>
-
-<p>
-  <picture><source media="(prefers-color-scheme: dark)" srcset="https://www.gitskins.com/api/section/skin-widget?username=iamyugant&amp;skin=blueprint-cad&amp;w=hero-sticker&amp;span=1&amp;c_label=FRONTEND&amp;mode=dark"><img src="https://www.gitskins.com/api/section/skin-widget?username=iamyugant&amp;skin=blueprint-cad&amp;w=hero-sticker&amp;span=1&amp;c_label=FRONTEND&amp;mode=light" alt="Hero Corner Sticker" width="24%"></picture>&nbsp;<picture><source media="(prefers-color-scheme: dark)" srcset="https://www.gitskins.com/api/section/skin-widget?username=iamyugant&amp;skin=blueprint-cad&amp;w=quote-banner&amp;span=3&amp;c_quote=Accessible%2C%20well-tested%20interfaces%2C%20shipped%20end%20to%20end%20from%20Figma%20to%20production.&amp;mode=dark"><img src="https://www.gitskins.com/api/section/skin-widget?username=iamyugant&amp;skin=blueprint-cad&amp;w=quote-banner&amp;span=3&amp;c_quote=Accessible%2C%20well-tested%20interfaces%2C%20shipped%20end%20to%20end%20from%20Figma%20to%20production.&amp;mode=light" alt="Manifesto Banner" width="74%"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="https://www.gitskins.com/api/section/skin-widget?username=iamyugant&amp;skin=blueprint-cad&amp;w=hero-sticker&amp;span=1&amp;c_label=FRONTEND&amp;mode=dark"><img src="https://www.gitskins.com/api/section/skin-widget?username=iamyugant&amp;skin=blueprint-cad&amp;w=hero-sticker&amp;span=1&amp;c_label=FRONTEND&amp;mode=light" alt="Hero Corner Sticker" width="24%"></picture>&nbsp;<picture><source media="(prefers-color-scheme: dark)" srcset="https://www.gitskins.com/api/section/skin-widget?username=iamyugant&amp;skin=blueprint-cad&amp;w=quote-banner&amp;span=3&amp;c_quote=I%20build%20interfaces%20anyone%20can%20use%2C%20tests%20can%20trust%2C%20and%20users%20never%20have%20to%20think%20about.&amp;mode=dark"><img src="https://www.gitskins.com/api/section/skin-widget?username=iamyugant&amp;skin=blueprint-cad&amp;w=quote-banner&amp;span=3&amp;c_quote=I%20build%20interfaces%20anyone%20can%20use%2C%20tests%20can%20trust%2C%20and%20users%20never%20have%20to%20think%20about.&amp;mode=light" alt="Manifesto Banner" width="74%"></picture>
 </p>
 
 <p>
@@ -49,5 +43,3 @@
 <p>
   <a href="https://github.com/iamyugant"><picture><source media="(prefers-color-scheme: dark)" srcset="https://www.gitskins.com/api/section/skin-activity?username=iamyugant&amp;skin=blueprint-cad&amp;mode=dark"><img src="https://www.gitskins.com/api/section/skin-activity?username=iamyugant&amp;skin=blueprint-cad&amp;mode=light" alt="iamyugant's contribution space shooter" width="100%"></picture></a>
 </p>
-
-<sub>Architectural Blueprint CAD skin · made with <a href="https://www.gitskins.com/readme-generator">GitSkins</a></sub>
